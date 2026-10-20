@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings  
 from django.utils import timezone
 from teachers.models import Teacherprofile
+from students.models import Studentprofile
 
 # Create your models here.
 # Quiz model
@@ -45,6 +46,9 @@ class questions(models.Model):
     class Meta:
         ordering = ["id"]  
 
+    def __str__(self):
+        return self.text[:50]
+
 
 #choice model
  
@@ -67,7 +71,7 @@ class attempt(models.Model):
         SUBMITTED = "submitted" , "Submitted"
 
     quiz = models.ForeignKey(Quiz , on_delete=models.CASCADE , related_name="attempts")
-    student = models.ForeignKey(settings.AUTH_USER_MODEL , on_delete=models.CASCADE , related_name="quiz_attempts" , limit_choices_to={"role" : "student"})
+    student = models.ForeignKey(Studentprofile , on_delete=models.CASCADE , related_name="quiz_attempts" )
     attempt_number = models.PositiveIntegerField(default=1)
     status = models.CharField(max_length=15 , choices= status.choices , default=status.IN_PROGRESS)
     started_at = models.DateTimeField(auto_now_add=True)
