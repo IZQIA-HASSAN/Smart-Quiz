@@ -33,6 +33,7 @@ class AnswerInline(admin.TabularInline):
 
 @admin.register(attempt)
 class AttemptAdmin(admin.ModelAdmin):
-    list_display = ("student" ,"attempt_number" , "status" , "score" ,"total_marks")
+    list_display = ("student" ,"attempt_number" , "status"  ,"total_marks")
     list_filter = ("status", "quiz")
     inlines = [AnswerInline]
+    exclude = ("score",)

@@ -89,7 +89,7 @@ class attempt(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.student.username}-{self.quiz.title} #{self.attempt_number}"
+        return f"{self.student.name}-{self.quiz.title} #{self.attempt_number}"
 
     @property
     def percentage(self):
@@ -139,4 +139,4 @@ class Answer(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.attempt} - Q{self.question_id}"
+        return f"{self.attempt} "
