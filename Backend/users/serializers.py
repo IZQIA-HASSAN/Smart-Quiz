@@ -6,6 +6,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.db import transaction
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -19,10 +20,12 @@ class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True , min_length=8)
     confirm_password = serializers.CharField(write_only=True )
     role = serializers.ChoiceField(choices=["student" , "teacher"])
+    roll_no = serializers.CharField(write_only=True , required=False)
+    semester = serializers.CharField(write_only=True ,required=False )
 
     class Meta:
         model = User
-        fields = ("username" , "email" , "first_name" , "last_name" , "password"  , "confirm_password"  , "role")
+        fields = ("username" , "email" , "first_name" , "last_name" , "password"  , "confirm_password"  , "role" , "roll_no" , "semester")
 
     def validate_email(self , value):
         if User.objects.filter(email__iexact=value).exists():
@@ -31,16 +34,30 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         if attrs["password"] != attrs.pop("confirm_password"):
-            raise serializers.ValidationError("Confirm password and password does not match")
+            raise serializers.ValidationError({"Confirm_password": "Passwords do not match."})
         validate_password(attrs["password"])
-        return attrs
 
+        if attrs["role"] == User.Role.STUDENT:
+            roll_no = attrs.get("roll_no", "").strip()
+            if not roll_no:
+                raise serializers.ValidationError({"roll_no": "Roll number is required for students."})
+            if Studentprofile.objects.filter(roll_no__iexact=roll_no).exists():
+                raise serializers.ValidationError({"roll_no": "This roll number is already registered."})
+            attrs["roll_no"] = roll_no
+        else:
+            attrs.pop("roll_no", None)
+            attrs.pop("semester", None)
+        return attrs
+    
+    @transaction.atomic
     def create(self, validated_data):
+        roll_no = validated_data.pop("roll_no" , None)
+        semester = validated_data.pop("semester" , "")
         user = User.objects.create_user(**validated_data)
         if user.role == User.Role.TEACHER:
-            Teacherprofile.objects.get_or_create(user = user)
+            Teacherprofile.objects.create(user = user)
         else:
-            Studentprofile.objects.get_or_create(user=user)
+            Studentprofile.objects.create(user=user , roll_no=roll_no , semester=semester)
         return user    
 
 
