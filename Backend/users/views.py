@@ -18,7 +18,8 @@ class RegisterView(generics.CreateAPIView):
         user = serializer.save()
         return Response(UserSerializer(user).data , status=status.HTTP_201_CREATED)
 
-class LoginView(APIView):
+class LoginView(generics.GenericAPIView):
+    serializer_class = LoginSerializer
     permission_classes = [AllowAny]
 
     def post(self, request):
