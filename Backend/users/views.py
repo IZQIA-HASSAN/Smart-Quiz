@@ -10,7 +10,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
-    permission_class = [AllowAny]
+    permission_classes = [AllowAny]
 
     def create(self , request ,*args , **kwargs ):
         serializer = self.get_serializer(data=request.data)

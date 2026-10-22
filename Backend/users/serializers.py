@@ -30,14 +30,14 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value.lower()
 
     def validate(self, attrs):
-        if attrs["password"] != attrs.pop["confirm_password"]:
+        if attrs["password"] != attrs.pop("confirm_password"):
             raise serializers.ValidationError("Confirm password and password does not match")
         validate_password(attrs["password"])
         return attrs
 
     def create(self, validated_data):
         user = User.objects.create_user(**validated_data)
-        if user.role == User.role.TEACHER:
+        if user.role == User.Role.TEACHER:
             Teacherprofile.objects.get_or_create(user = user)
         else:
             Studentprofile.objects.get_or_create(user=user)
