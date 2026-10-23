@@ -8,20 +8,21 @@ from .models import questions , Choice
 class quizSerializer(serializers.ModelSerializer):
     class Meta:
         model = Quiz
-        fields = ["quiz_id" , "title" , "description" , "quiz_subject" , "quiz_marks" , "start_time" , "end_time" , "pass_percentage" , "is_published" , "created_at"]
+        fields = ["id" ,"quiz_id" , "title" , "description" , "quiz_subject" , "quiz_marks" , "start_time" , "end_time" , "pass_percentage" , "is_published" , "created_at"]
         read_only_fields = ["id" , "created_at"]
 
 class ChoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Choice
-        fields = ["id" , "text" , "is_correct"]\
+        fields = ["id" , "text" , "is_correct"]
 
 
 class QuestionSerializer(serializers.ModelSerializer):
     choices = ChoiceSerializer(many=True)
     class Meta:
         model = questions
-        fields = ["id" , "text" , "marks" , "choices"]
+        fields = ["id" , "quiz_id", "text" , "marks" , "choices"]
+        read_only_fields = ["quiz_id"]
 
     def validate_choices(self , choices):
         if len(choices) < 2:
@@ -30,3 +31,14 @@ class QuestionSerializer(serializers.ModelSerializer):
         if len(correct) !=1 :
          raise serializers.ValidationError("Exactly one choice must be correct")
         return choices
+
+    def create(self , validated_data):
+        choices_data = validated_data.pop("choices")
+
+        question = questions.objects.create(**validated_data)
+        for choice in choices_data:
+            Choice.objects.create(questions=question , **choice)
+        return question
+            
+
+
