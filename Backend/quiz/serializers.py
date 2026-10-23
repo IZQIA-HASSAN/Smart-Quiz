@@ -8,7 +8,7 @@ from .models import questions , Choice
 class quizSerializer(serializers.ModelSerializer):
     class Meta:
         model = Quiz
-        fields = ["quiz_id" , "title" , "description" , "quiz_subject" , "quiz_marks" , "start_time" , "end_time" , "pass_percentage" , "is_published" , "created_at"]
+        fields = ["id" ,"quiz_id" , "title" , "description" , "quiz_subject" , "quiz_marks" , "start_time" , "end_time" , "pass_percentage" , "is_published" , "created_at"]
         read_only_fields = ["id" , "created_at"]
 
 class ChoiceSerializer(serializers.ModelSerializer):
@@ -35,10 +35,10 @@ class QuestionSerializer(serializers.ModelSerializer):
     def create(self , validated_data):
         choices_data = validated_data.pop("choices")
 
-        questions = questions.objects.create(**validated_data)
+        question = questions.objects.create(**validated_data)
         for choice in choices_data:
-            Choice.objects.crate(questions=questions , **choice)
-        return questions
+            Choice.objects.create(questions=question , **choice)
+        return question
             
 
 
