@@ -14,14 +14,15 @@ class quizSerializer(serializers.ModelSerializer):
 class ChoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Choice
-        fields = ["id" , "text" , "is_correct"]\
+        fields = ["id" , "text" , "is_correct"]
 
 
 class QuestionSerializer(serializers.ModelSerializer):
     choices = ChoiceSerializer(many=True)
     class Meta:
         model = questions
-        fields = ["id" , "text" , "marks" , "choices"]
+        fields = ["id" , "quiz_id", "text" , "marks" , "choices"]
+        read_only_fields = ["quiz_id"]
 
     def validate_choices(self , choices):
         if len(choices) < 2:
@@ -30,3 +31,14 @@ class QuestionSerializer(serializers.ModelSerializer):
         if len(correct) !=1 :
          raise serializers.ValidationError("Exactly one choice must be correct")
         return choices
+
+    def create(self , validated_data):
+        choices_data = validated_data.pop("choices")
+
+        questions = questions.objects.create(**validated_data)
+        for choice in choices_data:
+            Choice.objects.crate(questions=questions , **choice)
+        return questions
+            
+
+
