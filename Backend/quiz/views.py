@@ -1,12 +1,16 @@
 from django.shortcuts import render
-from users.permissions import isTeacher
+from django.db import transaction
+from users.permissions import isTeacher , isStudent
 from rest_framework.permissions import IsAuthenticated
-from .models import Quiz
-from .serializers import quizSerializer , QuestionSerializer
+from .models import Quiz , attempt , Choice , Answer
+from .serializers import quizSerializer , QuestionSerializer , SubmitQuizSerializer , ResultSerializer
 from rest_framework import generics , status
 from .models import questions
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
 
 # Create your views here.
 # teacher can create and list quiz
@@ -19,7 +23,6 @@ class TeacherQuizListcreateview(generics.ListCreateAPIView):
 
     def perform_create(self,serializer):
         serializer.save(teacher=self.request.user.teacher_profile)
-
 
 
 
@@ -55,6 +58,55 @@ class Quizdetailview(generics.RetrieveUpdateDestroyAPIView):
          raise ValidationError("Cannot delete a quiz that student has aready attempted")
 
 
-    
 
+
+class SubmitQuizView(APIView):
+    permission_classes = [IsAuthenticated , isStudent]
+
+    def post(self , request , quiz_id):
+        quiz = get_object_or_404(Quiz , id=quiz_id , is_published=True)
+        student = request.user.student_profile
+
+        serializer = SubmitQuizSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        with transaction.atomic():
+            number = attempt.objects.filter(quiz=quiz , student=student).count()+1
+            new_attempt = attempt.objects.create(quiz=quiz , student=student , attempt_number=number)
+
+            for item in serializer.validated_data["answers"]:
+                question = get_object_or_404(questions, id=item["question"] , quiz=quiz)
+                choice = None
+                if item.get("selected_choice"):
+                    choice = get_object_or_404(Choice , id=item["selected_choice"] , questions=question)
+                Answer.objects.update_or_create(
+                    attempt=new_attempt , questions=question,
+                    default={"selected_choice":choice},
+                )
+            new_attempt.submit()
+        return Response(ResultSerializer(new_attempt).data , status=201)
+
+
+class MyResultView(generics.ListAPIView):
+    serializer_class = ResultSerializer
+    permission_classes = [IsAuthenticated , isStudent]
+
+    def get_queryset(self):
+        return (self.request.user.student_profile.quiz_attempts.filter(status=attempt.status.SUBMITTED)).select_related("quiz" , "student")
+
+
+class QuizResultView(generics.ListAPIView):
+    serializer_class = ResultSerializer
+    permission_classes = [IsAuthenticated , isTeacher]
+
+    def get_queryset(self):
+        quiz = get_object_or_404(
+            Quiz , id=self.kwargs["quiz_id"] , teacher=self.request.user.teacher_profile
+        )
+        return quiz.attempts.filter(status=attempt.status.SUBMITTED).select_related("quiz" , "student")
+
+
+
+
+    
 
