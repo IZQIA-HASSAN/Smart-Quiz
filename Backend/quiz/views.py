@@ -11,10 +11,15 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db import IntegrityError
+from datetime import timedelta ,timezone
+
 
 
 # Create your views here.
 # teacher can create and list quiz
+
+GRACE = timedelta(seconds=15) 
+
 class TeacherQuizListcreateview(generics.ListCreateAPIView):
     serializer_class =  quizSerializer
     permission_classes = [isTeacher]
@@ -58,7 +63,36 @@ class Quizdetailview(generics.RetrieveUpdateDestroyAPIView):
         if instance.attempts.exists():
          raise ValidationError("Cannot delete a quiz that student has aready attempted")
 
+# timer start view
 
+class StartQuizView(APIView):
+    permission_classes = [IsAuthenticated , isStudent]
+
+    def post(self , request , quiz_id):
+        quiz = get_object_or_404(Quiz , id=quiz_id , is_published=True)
+        student = request.user.student_profile
+
+        current = attempt.objects.filter(quiz=quiz , student=student).first()
+        if current and current.status == attempt.Status.SUBMITTED:
+            raise ValidationError("You hacve already submitted the quiz")
+
+        if current is None:
+            current = attempt.objects.create(quiz=quiz , student=student , attempt_number=1)
+
+        now = timezone.now()
+        remaining = max(0 , int((current.deadline-now).total_seconds()))
+        qs = quiz.questions.prefetch_related("choices")
+
+        return Response({
+            "attempt_id" : current.id,
+            "started_at" : current.started_at,
+            "deadline" : current.deadline,
+            "server_time":now,
+            "remaining_time" :remaining,
+            "questions" : QuestionSerializer(qs , many=True).data,
+        }, status=201)
+
+        
 
 
 class SubmitQuizView(APIView):
@@ -67,6 +101,14 @@ class SubmitQuizView(APIView):
     def post(self , request , quiz_id):
         quiz = get_object_or_404(Quiz , id=quiz_id , is_published=True)
         student = request.user.student_profile
+
+        current = attempt.objects.filter(quiz=quiz , student=student , status=attempt.Status.IN_PROGRESS).first()
+        if current is None:
+            raise ValidationError("start the quiz first , or you have already submitted it")
+
+        if timezone.now() > current.deadline + GRACE:
+            current.submit()
+            raise ValidationError("Time is up your attempt was closed")
 
         # a student can just add only one attempt
         if attempt.objects.filter(quiz=quiz , student=student).exists():
@@ -88,8 +130,8 @@ class SubmitQuizView(APIView):
                     attempt=new_attempt , questions=question,
                     defaults={"selected_choice":choice},
                 )
-            new_attempt.submit()
-         return Response(ResultSerializer(new_attempt).data , status=201)
+            current.submit()
+         return Response(ResultSerializer(current).data , status=201)
         except IntegrityError:
             raise ValidationError("you have already attempted the quiz")
 

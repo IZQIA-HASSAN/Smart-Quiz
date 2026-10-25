@@ -4,6 +4,7 @@ from django.utils import timezone
 from teachers.models import Teacherprofile
 from students.models import Studentprofile
 from django.db.models import Sum
+from datetime import timedelta
 
 # Create your models here.
 # Quiz model
@@ -17,6 +18,7 @@ class Quiz(models.Model):
     description = models.CharField(max_length=500)
     start_time = models.DateTimeField(null=True , blank=True)
     end_time = models.DateTimeField(null=True , blank=True)
+    duration_minutes = models.PositiveIntegerField(default=20)
     pass_percentage = models.PositiveIntegerField(default=50)
     created_at = models.DateTimeField(auto_now_add=True)
     is_published = models.BooleanField(default=False)
@@ -118,6 +120,10 @@ class attempt(models.Model):
         self.status = self.Status.SUBMITTED
         self.submitted_at = timezone.now()
         self.save()
+
+    @property
+    def deadline(self):
+        return self.started_at + timedelta(minutes=self.quiz.duration_minutes)
 
              
 

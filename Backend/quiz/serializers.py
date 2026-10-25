@@ -12,13 +12,14 @@ class quizSerializer(serializers.ModelSerializer):
         read_only_fields = ["id" , "created_at"]
 
 class ChoiceSerializer(serializers.ModelSerializer):
+    
     class Meta:
         model = Choice
-        fields = ["id" , "text" , "is_correct"]
+        fields = ["id" , "text" ]
 
 
 class QuestionSerializer(serializers.ModelSerializer):
-    choices = ChoiceSerializer(many=True)
+    choices = ChoiceSerializer(many=True , read_only=True)
     class Meta:
         model = questions
         fields = ["id"   "text" , "marks" , "choices"]
@@ -37,8 +38,11 @@ class QuestionSerializer(serializers.ModelSerializer):
 
         question = questions.objects.create(**validated_data)
         for choice in choices_data:
+            
             Choice.objects.create(questions=question , **choice)
         return question
+
+   
 
 
 class AnswerInputSerializer(serializers.Serializer):
