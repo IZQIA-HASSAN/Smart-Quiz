@@ -56,7 +56,7 @@ class ResultSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = attempt
-        fields = ["id" , "quiz_title" , "student_name" , "attempt_number" , "score" , "total_marks" , "percentage" , "passed" , "sumitted_at"]
+        fields = ["id" , "quiz_title" , "student_name" , "attempt_number" , "score" , "total_marks" , "percentage" , "passed" , "submitted_at"]
 
     
 

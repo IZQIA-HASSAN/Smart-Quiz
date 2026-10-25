@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 from teachers.models import Teacherprofile
 from students.models import Studentprofile
+from django.db.models import Sum
 
 # Create your models here.
 # Quiz model
@@ -66,14 +67,14 @@ class Choice(models.Model):
 #attempt model
 
 class attempt(models.Model):
-    class status(models.TextChoices):
+    class Status(models.TextChoices):
         IN_PROGRESS =  "in_progress" , "In Progress"
         SUBMITTED = "submitted" , "Submitted"
 
     quiz = models.ForeignKey(Quiz , on_delete=models.CASCADE , related_name="attempts")
     student = models.ForeignKey(Studentprofile , on_delete=models.CASCADE , related_name="quiz_attempts" )
     attempt_number = models.PositiveIntegerField(default=1)
-    status = models.CharField(max_length=15 , choices= status.choices , default=status.IN_PROGRESS)
+    status = models.CharField(max_length=15 , choices= Status.choices , default=Status.IN_PROGRESS)
     started_at = models.DateTimeField(auto_now_add=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     score = models.PositiveIntegerField(default=0)
@@ -99,7 +100,7 @@ class attempt(models.Model):
 
     @property
     def passed(self):
-        return self.percentage > self.quiz.pass_percentage
+        return self.percentage >= self.quiz.pass_percentage
 
     def submit(self):
         "submit quiz and close"
@@ -113,8 +114,8 @@ class attempt(models.Model):
             score += answer.marks_awarded  
 
         self.score = score
-        self.total_marks = self.quiz.total_marks
-        self.status = self.status.SUBMITTED
+        self.total_marks = self.quiz.questions.aggregate(total=Sum("marks"))["total"] or 0
+        self.status = self.Status.SUBMITTED
         self.submitted_at = timezone.now()
         self.save()
 
