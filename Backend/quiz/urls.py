@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import TeacherQuizListcreateview , QuizQuestionCreateView , Quizdetailview ,SubmitQuizView , MyResultView , QuizResultView
+from .views import TeacherQuizListcreateview , QuizQuestionCreateView , Quizdetailview ,SubmitQuizView , MyResultView , QuizResultView , StartQuizView
 
 urlpatterns = [
     path("teacher/quizes/" , TeacherQuizListcreateview.as_view()),
@@ -8,6 +8,7 @@ urlpatterns = [
 
     path("student/quizes/<int:quiz_id>/submit/" ,SubmitQuizView.as_view()),
     path("student/results/" ,MyResultView.as_view()),
-    
-    path("student/quizes/<int:quiz_id>/results" ,QuizResultView.as_view()),
+
+    path("student/quizes/<int:quiz_id>/results/" ,QuizResultView.as_view()),
+    path("student/quizes/<int:quiz_id>/start/" ,StartQuizView.as_view()),
 ]
