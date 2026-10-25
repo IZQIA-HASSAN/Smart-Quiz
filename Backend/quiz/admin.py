@@ -20,7 +20,7 @@ class Questioninline(admin.StackedInline):
 
 @admin.register(Quiz)
 class QuizAdmin(admin . ModelAdmin):
-    list_display = ("title" , "quiz_subject" , "quiz_id" ,"is_published" , "teacher")
+    list_display = ("title" , "quiz_subject" ,"is_published" , "teacher")
     list_filter = ("is_published" , "teacher")
     search_fields = ("title",)
     inlines = [Questioninline]

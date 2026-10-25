@@ -10,7 +10,7 @@ from django.db.models import Sum
 
 class Quiz(models.Model):
     teacher = models.ForeignKey(Teacherprofile , on_delete=models.CASCADE , related_name="quizes" , blank=False)
-    quiz_id = models.IntegerField()
+    # quiz_id = models.IntegerField() //removing it cuz id does automatically does that 
     quiz_subject = models.CharField(max_length=150)
     quiz_marks = models.IntegerField()
     title = models.CharField(max_length=200)
