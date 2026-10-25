@@ -3,7 +3,7 @@ from django.db import transaction
 from users.permissions import isTeacher , isStudent
 from rest_framework.permissions import IsAuthenticated
 from .models import Quiz , attempt , Choice , Answer
-from .serializers import quizSerializer , QuestionSerializer , SubmitQuizSerializer , ResultSerializer
+from .serializers import quizSerializer , QuestionSerializer , SubmitQuizSerializer , AnswerInputSerializer , ResultSerializer , StudentChoiceserializer , StudentQuestionserializer
 from rest_framework import generics , status
 from .models import questions
 from django.shortcuts import get_object_or_404
@@ -11,14 +11,15 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db import IntegrityError
-from datetime import timedelta ,timezone
+from datetime import timedelta 
+from django.utils import timezone
 
 
 
 # Create your views here.
 # teacher can create and list quiz
 
-GRACE = timedelta(seconds=15) 
+
 
 class TeacherQuizListcreateview(generics.ListCreateAPIView):
     serializer_class =  quizSerializer
@@ -62,8 +63,11 @@ class Quizdetailview(generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, instance):
         if instance.attempts.exists():
          raise ValidationError("Cannot delete a quiz that student has aready attempted")
+        else:
+            instance.delete()
 
 # timer start view
+GRACE = timedelta(seconds=15) 
 
 class StartQuizView(APIView):
     permission_classes = [IsAuthenticated , isStudent]
@@ -89,11 +93,37 @@ class StartQuizView(APIView):
             "deadline" : current.deadline,
             "server_time":now,
             "remaining_time" :remaining,
-            "questions" : QuestionSerializer(qs , many=True).data,
-        }, status=201)
+            "questions" : StudentQuestionserializer(qs , many=True).data,
+        }, status=200)
 
         
+class SaveAnswerView(APIView):
+    permission_classes = [IsAuthenticated, isStudent]
 
+    def post(self, request, quiz_id):
+        quiz = get_object_or_404(Quiz, id=quiz_id, is_published=True)
+        current = attempt.objects.filter(
+            quiz=quiz, student=request.user.student_profile,
+            status=attempt.Status.IN_PROGRESS,
+        ).first()
+        if current is None:
+            raise ValidationError("No attempt in progress")
+        if timezone.now() > current.deadline + GRACE:
+            raise ValidationError("Time is up")
+
+        serializer = AnswerInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item = serializer.validated_data
+
+        question = get_object_or_404(questions, id=item["question"], quiz=quiz)
+        choice = None
+        if item.get("selected_choice"):
+            choice = get_object_or_404(Choice, id=item["selected_choice"], questions=question)
+
+        Answer.objects.update_or_create(
+            attempt=current, questions=question, defaults={"selected_choice": choice}
+        )
+        return Response({"saved": True})
 
 class SubmitQuizView(APIView):
     permission_classes = [IsAuthenticated , isStudent]
@@ -106,35 +136,21 @@ class SubmitQuizView(APIView):
         if current is None:
             raise ValidationError("start the quiz first , or you have already submitted it")
 
-        if timezone.now() > current.deadline + GRACE:
+        on_time = timezone.now() <= current.deadline + GRACE
+
+        with transaction.atomic():
+            if on_time:
+                serializer = SubmitQuizSerializer(data=request.data)
+                serializer.is_valid(raise_exception=True)
+                for item in serializer.validated_data["answers"]:
+                    question = get_object_or_404(questions , id=item["question"] , quiz=quiz)
+                    choice = None
+                    if item.get("selected_choice"):
+                        choice = get_object_or_404(Choice , id=item["selected_choice"] , questions=question)
+                    Answer.objects.update_or_create(attempt=current , questions=question , defualts={"selected_choice" : choice},)
+                    
             current.submit()
-            raise ValidationError("Time is up your attempt was closed")
-
-        # a student can just add only one attempt
-        if attempt.objects.filter(quiz=quiz , student=student).exists():
-            raise ValidationError("You already have attempted this quiz once. Sorry we can not proceed")
-
-        serializer = SubmitQuizSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-         with transaction.atomic():
-            
-            new_attempt = attempt.objects.create(quiz=quiz , student=student , attempt_number=1)
-
-            for item in serializer.validated_data["answers"]:
-                question = get_object_or_404(questions, id=item["question"] , quiz=quiz)
-                choice = None
-                if item.get("selected_choice"):
-                    choice = get_object_or_404(Choice , id=item["selected_choice"] , questions=question)
-                Answer.objects.update_or_create(
-                    attempt=new_attempt , questions=question,
-                    defaults={"selected_choice":choice},
-                )
-            current.submit()
-         return Response(ResultSerializer(current).data , status=201)
-        except IntegrityError:
-            raise ValidationError("you have already attempted the quiz")
-
+        return Response(ResultSerializer(current).data , status=201)
 
 
 class MyResultView(generics.ListAPIView):

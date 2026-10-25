@@ -8,18 +8,22 @@ from .models import questions , Choice , attempt
 class quizSerializer(serializers.ModelSerializer):
     class Meta:
         model = Quiz
-        fields = ["id"  , "title" , "description" , "quiz_subject" , "quiz_marks" , "start_time" , "end_time" , "pass_percentage" , "is_published" , "created_at"]
+        fields = ["id"  , "title" , "description" , "quiz_subject" , "quiz_marks" , "start_time" , "end_time" , "pass_percentage" , "is_published" , "created_at" , "duration_minutes"]
         read_only_fields = ["id" , "created_at"]
 
+
+# ---teacher question & choice serializer
+
+# teacher version choiceserializer need is_correct
 class ChoiceSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Choice
-        fields = ["id" , "text" ]
+        fields = ["id" , "text"  , "is_correct"]
 
 
 class QuestionSerializer(serializers.ModelSerializer):
-    choices = ChoiceSerializer(many=True , read_only=True)
+    choices = ChoiceSerializer(many=True)
     class Meta:
         model = questions
         fields = ["id"   "text" , "marks" , "choices"]
@@ -32,6 +36,21 @@ class QuestionSerializer(serializers.ModelSerializer):
         if len(correct) !=1 :
          raise serializers.ValidationError("Exactly one choice must be correct")
         return choices
+
+
+# -----student choice and question serializer
+class StudentChoiceserializer(serializers.ModelSerializer):
+    class Meta:
+        model = Choice
+        fields = ["id" ,  "text"]
+
+class StudentQuestionserializer(serializers.ModelSerializer):
+    choice = StudentChoiceserializer(many=True , read_only=True)
+    class Meta:
+        model = questions
+        fields = ["id" , "text" , "marks" , "choice"]
+
+
 
     def create(self , validated_data):
         choices_data = validated_data.pop("choices")
