@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from django.db import IntegrityError
 
 
 # Create your views here.
@@ -67,12 +68,16 @@ class SubmitQuizView(APIView):
         quiz = get_object_or_404(Quiz , id=quiz_id , is_published=True)
         student = request.user.student_profile
 
+        # a student can just add only one attempt
+        if attempt.objects.filter(quiz=quiz , student=student).exists():
+            raise ValidationError("You already have attempted this quiz once. Sorry we can not proceed")
+
         serializer = SubmitQuizSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        with transaction.atomic():
-            number = attempt.objects.filter(quiz=quiz , student=student).count()+1
-            new_attempt = attempt.objects.create(quiz=quiz , student=student , attempt_number=number)
+        try:
+         with transaction.atomic():
+            
+            new_attempt = attempt.objects.create(quiz=quiz , student=student , attempt_number=1)
 
             for item in serializer.validated_data["answers"]:
                 question = get_object_or_404(questions, id=item["question"] , quiz=quiz)
@@ -84,7 +89,10 @@ class SubmitQuizView(APIView):
                     defaults={"selected_choice":choice},
                 )
             new_attempt.submit()
-        return Response(ResultSerializer(new_attempt).data , status=201)
+         return Response(ResultSerializer(new_attempt).data , status=201)
+        except IntegrityError:
+            raise ValidationError("you have already attempted the quiz")
+
 
 
 class MyResultView(generics.ListAPIView):
