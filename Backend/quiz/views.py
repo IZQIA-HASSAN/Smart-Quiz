@@ -81,7 +81,7 @@ class SubmitQuizView(APIView):
                     choice = get_object_or_404(Choice , id=item["selected_choice"] , questions=question)
                 Answer.objects.update_or_create(
                     attempt=new_attempt , questions=question,
-                    default={"selected_choice":choice},
+                    defaults={"selected_choice":choice},
                 )
             new_attempt.submit()
         return Response(ResultSerializer(new_attempt).data , status=201)
@@ -92,7 +92,7 @@ class MyResultView(generics.ListAPIView):
     permission_classes = [IsAuthenticated , isStudent]
 
     def get_queryset(self):
-        return (self.request.user.student_profile.quiz_attempts.filter(status=attempt.status.SUBMITTED)).select_related("quiz" , "student")
+        return (self.request.user.student_profile.quiz_attempts.filter(status=attempt.Status.SUBMITTED)).select_related("quiz" , "student")
 
 
 class QuizResultView(generics.ListAPIView):
@@ -103,7 +103,7 @@ class QuizResultView(generics.ListAPIView):
         quiz = get_object_or_404(
             Quiz , id=self.kwargs["quiz_id"] , teacher=self.request.user.teacher_profile
         )
-        return quiz.attempts.filter(status=attempt.status.SUBMITTED).select_related("quiz" , "student")
+        return quiz.attempts.filter(status=attempt.Status.SUBMITTED).select_related("quiz" , "student")
 
 
 
