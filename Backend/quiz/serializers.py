@@ -23,19 +23,33 @@ class ChoiceSerializer(serializers.ModelSerializer):
 
 
 class QuestionSerializer(serializers.ModelSerializer):
-    choices = ChoiceSerializer(many=True)
-    class Meta:
-        model = questions
-        fields = ["id"   "text" , "marks" , "choices"]
-        read_only_fields = ["quiz_id"]
+        choices = ChoiceSerializer(many=True , required=False)
+        class Meta:
+            model = questions
+            fields = ["id"  , "text" , "marks" , "choices"]
+            read_only_fields = ["quiz_id"]
 
-    def validate_choices(self , choices):
-        if len(choices) < 2:
-            raise serializers.ValidationError("At least two choices are required")
-        correct = [c for c in choices if c["is_correct"]]
-        if len(correct) !=1 :
-         raise serializers.ValidationError("Exactly one choice must be correct")
-        return choices
+        def validate_choices(self , choices):
+            if len(choices) < 2:
+                raise serializers.ValidationError("At least two choices are required")
+            correct = [c for c in choices if c["is_correct"]]
+            if len(correct) !=1 :
+             raise serializers.ValidationError("Exactly one choice must be correct")
+            return choices
+
+        
+        def create(self, validated_data):
+        # Extract choices data from validated data
+          choices_data = validated_data.pop('choices', [])
+        
+        # Create the question (quiz is injected via perform_create in the view)
+          question = questions.objects.create(**validated_data)
+        
+        # Create each choice associated with this question
+          for choice_data in choices_data:
+            Choice.objects.create(questions=question, **choice_data)
+            
+          return question
 
 
 # -----student choice and question serializer
