@@ -80,4 +80,32 @@ class QuizAPItest(APITestCase):
         self.assertEqual(response.status_code ,  201)
         self.assertEqual(Choice.objects.filter(questions__text="2+2=?").count() , 2)
 
+
+    def test_a_question_with_2_correct_choices_is_rejected(self):
+        self.client.force_authenticate(user=self.teacher_user)
+        data = {
+            "text" : "Bad question",
+            "marks":5,
+            "choices" :[
+                {"text":"yup" , "is_correct":True},
+                {"text":"yupies" , "is_correct":True}
+            ],
+        }
+        response = self.client.post(f"/api/teacher/{self.quiz.id}/questions/" , data , format="json")
+        self.assertEqual(response.status_code , 400)
+
+    def test_question_with_only_one_choice_rejected(self):
+        self.client.force_authenticate(user=self.teacher_user)
+        data = {
+            "text" : "Bad question",
+            "marks":5,
+            "choices" :[
+                {"text":"yup" , "is_correct":True}   
+            ],
+        }
+        response = self.client.post(f"/api/teacher/{self.quiz.id}/questions/" , data , format="json")
+        self.assertEqual(response.status_code , 400)
+        self.assertFalse(questions.objects.filter(text="Bad question").exists())
+        
+    
     
