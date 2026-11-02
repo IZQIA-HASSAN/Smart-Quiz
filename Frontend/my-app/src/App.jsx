@@ -1,7 +1,7 @@
 import Home from "./pages/Home"
 import Login from "./auth/Login"
 import Signup from "./auth/Signup"
-import { Routes, Route, Link } from
+import { Routes, Route, Link } from 'react-router-dom'
 
   function App() {
 
