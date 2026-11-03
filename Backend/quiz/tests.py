@@ -106,6 +106,8 @@ class QuizAPItest(APITestCase):
         response = self.client.post(f"/api/teacher/{self.quiz.id}/questions/" , data , format="json")
         self.assertEqual(response.status_code , 400)
         self.assertFalse(questions.objects.filter(text="Bad question").exists())
+
+    
         
     
     
