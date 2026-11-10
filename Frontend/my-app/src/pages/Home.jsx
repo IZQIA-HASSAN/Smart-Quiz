@@ -84,18 +84,13 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-lime-50 font-sans text-slate-800">
-      {/* Top strip */}
-      <div className="bg-zinc-950 px-4 py-2 text-center text-xs tracking-wide text-lime-300">
-        Online examinations for modern campuses
-      </div>
+      
 
       {/* Navigation */}
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <a href="/" className="flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-950 text-xl text-lime-400">
-              🎓
-            </span>
+            
             <span className="font-serif text-xl font-bold text-zinc-950">
               Smart<span className="text-lime-600">Quiz</span>
             </span>
@@ -174,9 +169,7 @@ export default function Home() {
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 md:grid-cols-2 md:py-28">
           <div>
-            <span className="inline-block rounded-full border border-lime-400/40 bg-lime-400/10 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-lime-300">
-              Exams made simple
-            </span>
+            
             <h1 className="mt-6 font-serif text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
               Where every quiz
               <span className="block text-lime-400">earns its grade.</span>
