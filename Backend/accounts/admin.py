@@ -1,3 +1,23 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from .models import User 
 
-# Register your models here.
+
+@admin.register(User)
+
+class UserAdmin(BaseUserAdmin):
+    ordering = ("email",)
+    list_display = ("email" , "full_name" , "role" , "institute" , "department" , "is_active" , "is_staff" , "date_joined")
+    search_fields = ["email" , "full_name" , "role" , "institute__name" , "department__name"]
+
+    fieldsets = (
+        (None, {"fields": ("email", "password")}),
+        ("Profile", {"fields": ("full_name", "role", "institute", "department")}),
+        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+    )
+    add_fieldsets = (
+        (None, {
+            "classes": ("wide",),
+            "fields": ("email", "full_name", "role", "institute", "department", "password1", "password2"),
+        }),
+    )
