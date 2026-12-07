@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.crypto import get_random_string
 
 
 class Institute(models.Model):
@@ -12,6 +13,16 @@ class Institute(models.Model):
 
 
 class Department(models.Model):
+    join_code = models.CharField(max_length=20, blank=True , unique=True)
+    def save(self , args*  , **kwargs):
+        if not self.join_code:
+            while True:
+                code = get_random_string(8 , allowed_chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+                if not Department.objects.filter(join_code=code).exists():
+                    self.join_code = code
+                    break
+        super().save(*args, **kwargs)
+
     institute = models.ForeignKey(
         Institute, on_delete=models.CASCADE, related_name="departments"
     )
