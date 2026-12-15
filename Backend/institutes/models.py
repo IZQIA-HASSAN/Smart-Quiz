@@ -13,21 +13,12 @@ class Institute(models.Model):
 
 
 class Department(models.Model):
-    join_code = models.CharField(max_length=20, blank=True , unique=True)
-    def save(self , args*  , **kwargs):
-        if not self.join_code:
-            while True:
-                code = get_random_string(8 , allowed_chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-                if not Department.objects.filter(join_code=code).exists():
-                    self.join_code = code
-                    break
-        super().save(*args, **kwargs)
-
     institute = models.ForeignKey(
         Institute, on_delete=models.CASCADE, related_name="departments"
     )
     name = models.CharField(max_length=255)
     code = models.CharField(max_length=20, blank=True)
+    join_code = models.CharField(max_length=20, unique=True, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -36,6 +27,17 @@ class Department(models.Model):
                 fields=["institute", "name"], name="unique_dept_name_per_institute"
             )
         ]
+
+    def save(self, *args, **kwargs):
+        if not self.join_code:
+            while True:
+                code = get_random_string(
+                    8, allowed_chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+                )
+                if not Department.objects.filter(join_code=code).exists():
+                    self.join_code = code
+                    break
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.name} ({self.institute.name})"
