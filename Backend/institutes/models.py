@@ -41,3 +41,22 @@ class Department(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.institute.name})"
+
+
+
+class Semester(models.Model):
+    department = models.ForeignKey(Department, on_delete=models.CASCADE , related_name="semesters")
+    name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["department", "name"], name="unique_semester_name_per_department"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.name} - {self.department.name}"
+
+        

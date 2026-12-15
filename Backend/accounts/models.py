@@ -48,8 +48,16 @@ class User(AbstractBaseUser , PermissionsMixin):
         blank=True,
         related_name="users"
     )
+    semester = models.ForeignKey(
+        "institutes.Semester" ,
+        on_delete=models.SET_NULL , 
+        null=True , 
+        blank=True,
+        related_name="users"
+    )
+
     is_active = models.BooleanField(default=True)
-    is_staff = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
 
     objects = UserManager()
@@ -57,23 +65,30 @@ class User(AbstractBaseUser , PermissionsMixin):
     REQUIRED_FIELDS = ["full_name"]
 
     def clean(self):
-        if self.role == Role.PLATFORM_ADMIN:
-            return 
+     if self.role == Role.PLATFORM_ADMIN:
+        return
 
-        if self.institute_id is None:
-            raise ValidationError("this user must belong to an institute")
+     if self.institute_id is None:
+        raise ValidationError("This user must belong to an institute.")
 
-        if self.role == Role.INSTITUTE_ADMIN:
-            if self.department_id is not  None:
-                raise ValidationError("Institute admins don't belong to a department")
-        else: #dept_admin , teacher , student
-            if self.department_id is None:
-                raise ValidationError("Institute admins don't belong to a department")
-            if self.department.institute_id != self.institute_id:
-                raise ValidationError("Department must belong to the users institute")
+     if self.role == Role.INSTITUTE_ADMIN:
+        if self.department_id is not None or self.semester_id is not None:
+            raise ValidationError("Institute admins don't belong to a department or semester.")
+        return
 
-    def __str__(self):
-        return f"{self.email} ({self.role})"
+    # dept_admin, teacher, student all need a department
+     if self.department_id is None:
+        raise ValidationError("This role requires a department.")
+     if self.department.institute_id != self.institute_id:
+        raise ValidationError("Department must belong to the user's institute.")
+
+     if self.role == Role.STUDENT:
+        if self.semester_id is None:
+            raise ValidationError("Students must have a semester.")
+        if self.semester.department_id != self.department_id:
+            raise ValidationError("Semester must belong to the user's department.")
+     elif self.semester_id is not None:
+        raise ValidationError("Only students have a semester.")
 
 
 
