@@ -6,7 +6,8 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from institutes.models import Department
 
-from .models import Role, User
+from .models import Role, User 
+from institutes.models import Semester
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -119,21 +120,21 @@ class StudentSignupSerializer(serializers.ModelSerializer):
 
     def validate_join_code(self, value):
         try:
-            dept = Department.objects.select_related("institute").get(
-                join_code=value.strip().upper()
-            )
-        except Department.DoesNotExist:
+            semester = Semester.objects.select_related(
+                "department__institute"
+            ).get(join_code=value.strip().upper())
+        except Semester.DoesNotExist:
             raise serializers.ValidationError("Invalid join code.")
-        # same message on purpose, so nobody can confirm a code exists
-        if not dept.institute.is_active:
+        if not semester.is_active or not semester.department.institute.is_active:
             raise serializers.ValidationError("Invalid join code.")
-        return dept  # the field now holds a Department object, not a string
+        return semester
 
     def create(self, validated_data):
-        dept = validated_data.pop("join_code")
+        semester = validated_data.pop("join_code")
         return User.objects.create_user(
             role=Role.STUDENT,
-            institute=dept.institute,
-            department=dept,
+            institute=semester.department.institute,
+            department=semester.department,
+            semester=semester,
             **validated_data,
         )
