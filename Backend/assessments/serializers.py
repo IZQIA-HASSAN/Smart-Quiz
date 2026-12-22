@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
-
 from .models import Option, Question, Quiz
+from .models import AttemptAnswer, Option, Question, Quiz, QuizAttempt
 
 
 class OptionSerializer(serializers.ModelSerializer):
@@ -74,3 +74,77 @@ class QuizSerializer(serializers.ModelSerializer):
         if start and end and end <= start:
             raise serializers.ValidationError("End time must be after start time.")
         return attrs
+
+
+
+
+# new student serializers 
+class StudentOptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Option
+        fields = ["id", "text"]  # intentionally excludes is_correct
+
+
+class StudentQuestionSerializer(serializers.ModelSerializer):
+    options = StudentOptionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Question
+        fields = ["id", "text", "options"]
+
+
+class StudentQuizListSerializer(serializers.ModelSerializer):
+    question_count = serializers.IntegerField(read_only=True)
+    already_attempted = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Quiz
+        fields = [
+            "id",
+            "title",
+            "semester",
+            "question_count",
+            "already_attempted",
+        ]
+
+
+class StudentQuizDetailSerializer(serializers.ModelSerializer):
+    questions = StudentQuestionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Quiz
+        fields = ["id", "title", "semester", "questions"]
+
+
+class AnswerInputSerializer(serializers.Serializer):
+    question_id = serializers.IntegerField()
+    option_id = serializers.IntegerField()
+
+
+class QuizSubmitSerializer(serializers.Serializer):
+    answers = AnswerInputSerializer(many=True, allow_empty=False)
+
+
+class AttemptAnswerResultSerializer(serializers.ModelSerializer):
+    is_correct = serializers.BooleanField(
+        source="selected_option.is_correct", read_only=True
+    )
+
+    class Meta:
+        model = AttemptAnswer
+        fields = ["question", "selected_option", "is_correct"]
+
+
+class QuizAttemptResultSerializer(serializers.ModelSerializer):
+    answers = AttemptAnswerResultSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = QuizAttempt
+        fields = [
+            "id",
+            "quiz",
+            "score",
+            "total_questions",
+            "submitted_at",
+            "answers",
+        ]
