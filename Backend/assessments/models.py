@@ -96,7 +96,7 @@ class AttemptAnswer(models.Model):
     question = models.ForeignKey("Question", on_delete=models.CASCADE)
     selected_option = models.ForeignKey(
         "Option", on_delete=models.CASCADE
-    )  # rename to "Choice" if needed
+    )   
 
     class Meta:
         constraints = [
