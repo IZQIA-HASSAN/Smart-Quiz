@@ -2,6 +2,10 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 from accounts.models import Role , User
 from institutes.models import Institute , Department
+from django.contrib.auth import get_user_model
+from rest_framework import status
+
+User = get_user_model()
 
 
 
@@ -43,7 +47,9 @@ class AuthTests(APITestCase):
 
 
 
-    
+class OnboardingViewTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.other_institute = Institute.objects.create(name="Other uni")
+        cls.other_dept = Department.objects.create(institute=cls.other_institute, name="Other Dept")
 
-    
-        
