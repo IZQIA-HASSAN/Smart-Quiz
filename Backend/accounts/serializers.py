@@ -4,10 +4,10 @@ from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from institutes.models import Department
-
+from institutes.models import Department , Institute
 from .models import Role, User 
 from institutes.models import Semester
+from django.db import transaction
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -138,3 +138,89 @@ class StudentSignupSerializer(serializers.ModelSerializer):
             semester=semester,
             **validated_data,
         )
+
+class InstituteAdminSignupSerializer(serializers.Serializer):
+    institute_name = serializers.CharField(max_length=255)
+    full_name = serializers.CharField(max_length=255)
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    def validate_email(self, value):
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
+    def create(self, validated_data):
+        with transaction.atomic():
+            institute = Institute.objects.create(
+                name=validated_data["institute_name"]
+            )
+            user = User.objects.create_user(
+                email=validated_data["email"],
+                password=validated_data["password"],
+                full_name=validated_data["full_name"],
+                role="institute_admin",
+                institute=institute,
+                department=None,
+                semester=None,
+            )
+        return user
+
+
+class HODCreateSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=8)
+    department = serializers.PrimaryKeyRelatedField(
+        queryset=Department.objects.all()
+    )
+
+    class Meta:
+        model = User
+        fields = ["id", "email", "full_name", "password", "department"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            self.fields["department"].queryset = Department.objects.filter(
+                institute=request.user.institute
+            )
+    def validate_department(self, department):
+        request = self.context["request"]
+        if department.institute_id != request.user.institute_id:
+            raise serializers.ValidationError(
+                "You can only assign an HOD to a department in your own institute."
+            )
+        return department
+
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        institute = self.context["request"].user.institute
+        user = User.objects.create_user(
+            **validated_data,
+            password=password,
+            role="dept_admin",
+            institute=institute,
+            semester=None,
+        )
+        return user
+
+
+class TeacherCreateSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    class Meta:
+        model = User
+        fields = ["id", "email", "full_name", "password"]
+
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        hod = self.context["request"].user
+        user = User.objects.create_user(
+            **validated_data,
+            password=password,
+            role="teacher",
+            institute=hod.institute,
+            department=hod.department,
+            semester=None,
+        )
+        return user
