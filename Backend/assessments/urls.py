@@ -1,5 +1,4 @@
 from django.urls import path
-
 from .views import (
     QuestionDetailView,
     QuestionListCreateView,
@@ -10,6 +9,8 @@ from .views import (
     StudentQuizListView,
     StudentQuizSubmitView,
     StudentQuizSubmitView,
+    QuizPublishView,
+    
 )
 
 urlpatterns = [
@@ -23,4 +24,6 @@ urlpatterns = [
     path("student/quizzes/<int:pk>/", StudentQuizDetailView.as_view(), name="student-quiz-detail"),
     path("student/quizzes/<int:pk>/submit/", StudentQuizSubmitView.as_view(), name="student-quiz-submit"),
     path("student/attempts/", StudentAttemptListView.as_view(), name="student-attempt-list"),
+
+    path("quizzes/<int:pk>/publish/", QuizPublishView.as_view(), name="quiz-publish"),
 ]
