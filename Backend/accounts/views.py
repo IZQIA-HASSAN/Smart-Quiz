@@ -10,7 +10,7 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.permissions import IsAuthenticated , AllowAny
 from rest_framework import status
 from .permissions import IsInstituteAdmin , IsDeptAdmin
-from .models import User
+from .models import User , Role
 
 class meView(APIView):
     permission_classes  = [IsAuthenticated]
@@ -46,26 +46,27 @@ class InstituteAdminSignupView(APIView):
 
 
 class HODListCreateView(ListCreateAPIView):
-    """Institute Admin lists or assigns HODs (dept_admin) within their own institute."""
-
-    serializer_class = HODCreateSerializer
     permission_classes = [IsInstituteAdmin]
 
+    def get_serializer_class(self):
+        return HODCreateSerializer if self.request.method == "POST" else UserSerializer
+
     def get_queryset(self):
-        return User.objects.filter(
-            role="dept_admin",
-            institute=self.request.user.institute,
-        ).select_related("department")
+        return (
+            User.objects.filter(role=Role.DEPT_ADMIN, institute=self.request.user.institute)
+            .select_related("department")
+            .order_by("id")
+        )
 
 
 class TeacherListCreateView(ListCreateAPIView):
-    """HOD (dept_admin) lists or adds teachers within their own department."""
-
-    serializer_class = TeacherCreateSerializer
     permission_classes = [IsDeptAdmin]
 
+    def get_serializer_class(self):
+        return TeacherCreateSerializer if self.request.method == "POST" else UserSerializer
+
     def get_queryset(self):
-        return User.objects.filter(
-            role="teacher",
-            department=self.request.user.department,
+        return (
+            User.objects.filter(role=Role.TEACHER, department=self.request.user.department)
+            .order_by("id")
         )

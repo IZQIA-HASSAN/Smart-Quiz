@@ -4,11 +4,12 @@ from .models import User
 
 
 @admin.register(User)
-
 class UserAdmin(BaseUserAdmin):
     ordering = ("email",)
-    list_display = ("email" , "full_name" , "role" , "institute" , "department" , "is_active" , "is_staff" , "date_joined")
-    search_fields = ["email" , "full_name" , "role" , "institute__name" , "department__name"]
+    list_display = ("email", "full_name", "role", "institute", "department", "is_active")
+    list_filter = ("role", "institute", "is_active")
+    search_fields = ("email", "full_name", "institute__name", "department__name")
+    list_select_related = ("institute", "department")
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
@@ -21,3 +22,4 @@ class UserAdmin(BaseUserAdmin):
             "fields": ("email", "full_name", "role", "institute", "department", "password1", "password2"),
         }),
     )
+
