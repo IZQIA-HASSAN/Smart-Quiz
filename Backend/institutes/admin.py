@@ -9,7 +9,7 @@ class InstituteAdmin(admin.ModelAdmin):
 
 @admin.register(Department)
 class DepartmentAdmin(admin.ModelAdmin):
-    list_display = ("name" , "code" , "institute" , "created_at")
+    list_display = ("name" , "institute" , "created_at")
     search_fields = ["name" ]
 
 

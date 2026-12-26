@@ -17,7 +17,7 @@ class Department(models.Model):
         Institute, on_delete=models.CASCADE, related_name="departments"
     )
     name = models.CharField(max_length=255)
-    code = models.CharField(max_length=20, blank=True)
+    # code = models.CharField(max_length=20, blank=True) #for now removing this may later implement it 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
