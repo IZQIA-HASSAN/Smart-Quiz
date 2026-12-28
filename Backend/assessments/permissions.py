@@ -15,3 +15,11 @@ class IsStudent(BasePermission):
             and request.user.is_authenticated
             and getattr(request.user, "role", None) == "student"
         )
+
+class IsInstituteAdmin(BasePermission):
+    def has_permission(self , request ,view):
+        return bool(request.user and request.user.is_authenticated and request.user.role == Role.INSTITUTE_ADMIN)
+
+class IsDeptAdmin(BasePermission):
+    def has_permission(self , request ,view):
+        return bool(request.user and request.user.is_authenticated and request.user.role == Role.DEPT_ADMIN)

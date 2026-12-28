@@ -11,7 +11,7 @@ User = get_user_model()
 
 class AuthTests(APITestCase):
     def setUp(self):
-        self.inst = Institute.objects.create(name="ABCX", slug="abc")
+        # self.inst = Institute.objects.create(name="ABCX", slug="abc")
         self.dept = Department.objects.create(institute=self.inst, name="CS")
         self.semester = Semester.objects.create(department=self.dept, name="Semester 1")
         self.student = User.objects.create_user(
@@ -75,7 +75,7 @@ class OnboardingViewTests(APITestCase):
     def setUpTestData(cls):
         cls.other_institute = Institute.objects.create(
             name="Other uni",
-            slug="other-uni",
+            
         )
         cls.other_dept = Department.objects.create(
             institute=cls.other_institute,

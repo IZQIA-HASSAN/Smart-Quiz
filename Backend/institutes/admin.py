@@ -3,8 +3,8 @@ from .models import Department , Institute , Semester
 
 @admin.register(Institute)
 class InstituteAdmin(admin.ModelAdmin):
-    list_display = ("name" , "slug" , "is_active" ,"created_at")
-    search_fields = ["name" , "slug"]
+    list_display = ("name" , "is_active" ,"created_at")
+    search_fields = ["name" , ]
     
 
 @admin.register(Department)
