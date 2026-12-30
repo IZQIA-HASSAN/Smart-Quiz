@@ -1,20 +1,21 @@
-import Home from "./pages/Home"
-import Login from "./auth/Login"
-import Signup from "./auth/Signup"
-import { Routes, Route, Link } from 'react-router-dom'
+import { useState } from "react";
+import LoginPage from "./pages/loginpage";
+import SignupPage from "./pages/SignupPage";
 
-function App() {
+export default function App() {
+  const [view, setView] = useState("login");
+
+  if (view === "signup") {
+    return <SignupPage onSwitchToLogin={() => setView("login")} />;
+  }
 
   return (
-    <>
-   <Routes>
-     <Route path="/" element={<Home />} />
-     <Route path="/Signup" element={<Signup />} />
-     <Route path="/Login" element={<Login />} /> 
-   </Routes>
-    </>
-
-  )
+    <LoginPage
+      onSwitchToSignup={() => setView("signup")}
+      onLoginSuccess={(data) => {
+        console.log("Logged in:", data);
+        // Next step: decode role from JWT and redirect to dashboard
+      }}
+    />
+  );
 }
-
-export default App
